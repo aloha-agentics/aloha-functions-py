@@ -1,0 +1,9 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "ALOHA_SEND_EMAIL_QUEUE": "aloha-send-email-queue",
+    "ALOHA_SEND_EMAIL_FROM_EMAIL_TEMPLATE_QUEUE": "aloha-send-email-from-email-template-queue"
+  }
+}

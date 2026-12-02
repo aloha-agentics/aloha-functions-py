@@ -1,0 +1,12 @@
+{
+  "scriptFile": "__init__.py",
+  "bindings": [
+    {
+      "type": "queueTrigger",
+      "direction": "in",
+      "name": "msg",
+      "queueName": "%ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE%",
+      "connection": "AzureWebJobsStorage"
+    }
+  ]
+}
