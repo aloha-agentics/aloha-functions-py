@@ -1,0 +1,5 @@
+/.idea
+/aloha-email-functions/send_email/__pycache__
+/aloha-email-functions/tests/__pycache__
+/aloha-email-functions/tests/integration/__pycache__
+/aloha-email-functions/tests/unit/__pycache__
