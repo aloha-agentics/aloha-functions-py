@@ -53,9 +53,12 @@ SendGrid. The following setup is for macOS; run the project commands from the
    .venv/bin/python -m pip install -r requirements-dev.txt
    ```
 
-   `requirements-dev.txt` includes the function's `requirements.txt` and
-   pytest. If `aloha_email` is not available from your configured Python package
-   index, configure access to the index that provides it before installing.
+   `requirements-dev.txt` includes the function's `requirements.txt`, pytest,
+   and the Azure Storage Queue SDK used by the local tests. Azure Functions
+   (`azure-functions`) remains in the deployment requirements because the
+   function code imports it. If `aloha_email` is not available from your
+   configured Python package index, configure access to the index that provides
+   it before installing.
 
 5. If `local.settings.json` does not already exist, create it from the example:
 
