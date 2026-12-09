@@ -36,6 +36,7 @@ def main(msg: func.QueueMessage) -> None:
         enrollment = enrollments.get_enrollment_by_id(enrollment_id)
         if not enrollment:
             logging.warning(f"{function}: no enrollment found for id {enrollment_id}")
+            return
 
         client_id = data.get("client_id")
         if not client_id:

@@ -305,30 +305,30 @@ If the `worker.py` process doesn't appear or breakpoints aren't hit, use PyCharm
 
 ### Debug without the Functions host
 
-To debug only your code, without the host, Azurite or bindings, call a function's `main()` directly from a test
-and run it with PyCharm's **Debug** command. See [Tests](#tests) and the examples in `aloha-agentic-functions/test_*.py`.
+To debug only your code, without the host, Azurite or bindings, debug a unit test that calls the function's `main()`
+with PyCharm's **Debug** command. See [Tests](#tests) and the `tests/unit/mock_*.py` files in each Function App.
 Set the test's working directory to the Function App directory so imports resolve.
-`unittest` doesn't load `local.settings.json`, so set app settings as environment variables in the run configuration.
 
 ## Tests
 
-The tests in `aloha-agentic-functions/test_*.py` are integration tests that call live services.
-They read their inputs from environment variables (`local.settings.json` is **not** loaded by `unittest`),
-in addition to the app settings above:
+Both Function Apps use pytest, with the same layout:
 
-| Variable | Used by |
+| Path | Contents |
 |---|---|
-| `ALOHA_TEST_BLOG_CLIENT_ID`, `ALOHA_TEST_BLOG_ENROLLMENT_ID` | `test_blog.py` |
-| `ALOHA_TEST_GENERATED_IMAGE_CLIENT_ID`, `ALOHA_TEST_GENERATED_IMAGE_ENROLLMENT_ID` | `test_main.py` |
-| `ALOHA_TEST_GALLERY_IMAGE_CLIENT_ID`, `ALOHA_TEST_GALLERY_IMAGE_ENROLLMENT_ID` | `test_main.py` |
-| `ALOHA_TEST_CLIENT_ID`, `ALOHA_TEST_ENROLLMENT_ID`, `ALOHA_TEST_TEMPLATE_ID` | `test_email.py` |
-| `ALOHA_TEST_TO_ADDRESS`, `ALOHA_TEST_CC_ADDRESS`, `ALOHA_TEST_FROM_ADDRESS`, `ALOHA_TEST_REPLY_TO_ADDRESS` (optional) | `test_email.py` |
+| `tests/unit/mock_<function>.py` | Unit tests that replace external services with mocks |
+| `tests/integration/local_<function>.py` | Integration tests that run the function in a local Functions host with Azurite and live services |
 
-Run from `aloha-agentic-functions/`:
+pytest only discovers files named `test_*.py` by default, so run these files by path. For example, from a Function App
+directory with its `.venv` set up:
 
 ```sh
-python -m unittest test_email
+.venv/bin/python -m pytest tests/unit/*.py
 ```
+
+Integration tests are skipped unless their `ALOHA_TEST_*` variables are set, and some make real posts or send real
+email. See [`aloha-agentic-functions/README.md`](aloha-agentic-functions/README.md) and
+[`aloha-email-functions/README.md`](aloha-email-functions/README.md) for setup, the variables each test needs and
+what it does.
 
 ## License
 

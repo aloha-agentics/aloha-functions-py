@@ -47,7 +47,8 @@ def main(msg: func.QueueMessage) -> None:
             fb_post = social.post_link_to_facebook(
                 client_id=client_id,
                 link_url=result.url,
-                text=result.title
+                text=result.title,
+                page=facebook_page
             )
             if fb_post:
                 logging.info(f'{inner_function}: posted {result.url} to facebook for {client_id}')
