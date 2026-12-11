@@ -1,0 +1,256 @@
+name: aloha-agentic-functions
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'aloha-agentic-functions/**'
+  workflow_dispatch:
+
+env:
+  # Deployment-specific values come from GitHub Actions repository variables (Settings > Secrets and variables > Actions > Variables).
+  AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+  AZURE_FUNCTION_APP_NAME: ${{ vars.AZURE_AGENTIC_FUNCTION_APP_NAME }}
+  AZURE_ARTIFACTS_FEED_URL: ${{ vars.AZURE_ARTIFACTS_FEED_URL }}
+  SOURCE_DIRECTORY: 'aloha-agentic-functions'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Validate required repository variables and secrets
+        env:
+          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_ARTIFACTS_USERNAME }}
+        run: |
+          missing=0
+          require() { if [ -z "$3" ]; then echo "::error::GitHub Actions $1 $2 is not set"; missing=1; fi; }
+          require variable AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
+          require variable AZURE_AGENTIC_FUNCTION_APP_NAME "$AZURE_FUNCTION_APP_NAME"
+          require variable AZURE_ARTIFACTS_FEED_URL "$AZURE_ARTIFACTS_FEED_URL"
+          require secret AZURE_ARTIFACTS_USERNAME "$AZURE_ARTIFACTS_USERNAME"
+          exit $missing
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python version
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies into .python_packages
+        working-directory: ${{ env.SOURCE_DIRECTORY }}
+        env:
+          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_ARTIFACTS_USERNAME }}
+          AZURE_ARTIFACTS_PAT: ${{ secrets.AZURE_ARTIFACTS_READ_PAT }}
+        run: |
+          set -e -o pipefail
+          python -m venv venv
+          source venv/bin/activate
+          pip install --upgrade pip
+          FEED_URL="${AZURE_ARTIFACTS_FEED_URL#https://}"
+          pip install -r requirements.txt \
+            --target .python_packages/lib/site-packages \
+            --extra-index-url "https://${AZURE_ARTIFACTS_USERNAME}:${AZURE_ARTIFACTS_PAT}@${FEED_URL}"
+          test -d .python_packages/lib/site-packages/pydantic || (echo "ERROR: pydantic not installed into .python_packages" && exit 1)
+
+      - name: Validate package layout (host.json + function folders + __init__.py + function.json)
+        working-directory: ${{ env.SOURCE_DIRECTORY }}
+        run: |
+          set -e
+          test -f host.json || (echo "ERROR: host.json missing" && exit 1)
+          # Required function folders (adjust if you rename/add functions)
+          for d in enqueue_post_blog_enrollments post_blog enqueue_post_social_enrollments generate_and_send_email post_social_with_gallery_image post_social_with_generated_image system_info; do
+            test -d "$d" || (echo "ERROR: missing folder $d" && exit 1)
+            test -f "$d/__init__.py" || (echo "ERROR: missing $d/__init__.py" && exit 1)
+            test -f "$d/function.json" || (echo "ERROR: missing $d/function.json" && exit 1)
+          done
+          test -d .python_packages/lib/site-packages || (echo "ERROR: .python_packages missing" && exit 1)
+
+      - name: Zip artifact for deployment
+        working-directory: ${{ env.SOURCE_DIRECTORY }}
+        run: |
+          rm -f ../release.zip
+          # Zip the directory contents so host.json and function folders are at ZIP root
+          zip -r ../release.zip . .python_packages \
+            -x "venv/*" \
+            -x "venv/**" \
+            -x ".vscode/*" \
+            -x ".vscode/**" \
+            -x ".funcignore" \
+            -x "local.settings.json" \
+            -x "local.settings.example.json"
+
+      - name: List contents of release.zip (debug)
+        working-directory: ${{ env.SOURCE_DIRECTORY }}
+        run: |
+          unzip -l ../release.zip | head -50
+          echo ""
+          echo "---- Verify host.json in ZIP ----"
+          unzip -p ../release.zip host.json || echo "ERROR: host.json not found in ZIP!"
+          echo ""
+          echo "---- Check system_info/function.json in ZIP ----"
+          unzip -p ../release.zip system_info/function.json || echo "ERROR: system_info/function.json not found in ZIP!"
+
+      - name: Upload artifact for deployment job
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-app
+          path: release.zip
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download artifact from build job
+        uses: actions/download-artifact@v4
+        with:
+          name: python-app
+
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # Runs before the deploy because changing app settings restarts the Function App.
+      - name: Configure app settings
+        env:
+          # Referenced by function.json %NAME% expressions or the Python code.
+          APP_SETTINGS: >-
+            ALOHA_INTERNAL_API_KEY
+            ALOHA_POST_BLOG_QUEUE
+            ALOHA_POST_BLOG_SCHEDULE
+            ALOHA_POST_SOCIAL_SCHEDULE
+            ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE
+            ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE
+            ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE
+            ALOHA_SEND_EMAIL_QUEUE
+          ALOHA_INTERNAL_API_KEY: ${{ secrets.ALOHA_INTERNAL_API_KEY }}
+          ALOHA_POST_BLOG_QUEUE: ${{ vars.ALOHA_POST_BLOG_QUEUE }}
+          ALOHA_POST_BLOG_SCHEDULE: ${{ vars.ALOHA_POST_BLOG_SCHEDULE }}
+          ALOHA_POST_SOCIAL_SCHEDULE: ${{ vars.ALOHA_POST_SOCIAL_SCHEDULE }}
+          ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE: ${{ vars.ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE }}
+          ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE: ${{ vars.ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE }}
+          ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE: ${{ vars.ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE }}
+          ALOHA_SEND_EMAIL_QUEUE: ${{ vars.ALOHA_SEND_EMAIL_QUEUE }}
+        run: |
+          set -euo pipefail
+          settings=()
+          missing=0
+          for name in $APP_SETTINGS; do
+            value="$(printenv "$name" || true)"
+            if [ -z "$value" ]; then
+              echo "::error::GitHub Actions variable or secret $name is not set"
+              missing=1
+            fi
+            settings+=("$name=$value")
+          done
+          [ "$missing" -eq 0 ] || exit 1
+          # --output none: the command echoes setting values, including secrets.
+          az functionapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_FUNCTION_APP_NAME" \
+            --settings "${settings[@]}" \
+            --output none
+          echo "Configured app settings: $APP_SETTINGS"
+
+      - name: Deploy pre-built ZIP to Flex Function App
+        env:
+          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
+          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+        run: |
+          echo "Deploying release.zip to Function App..."
+          az functionapp deployment source config-zip \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_FUNCTION_APP_NAME" \
+            --src release.zip \
+            --build-remote false \
+            --timeout 600
+
+      - name: Wait for deployment to stabilize
+        run: |
+          echo "Waiting 45 seconds for Flex to index functions..."
+          sleep 45
+
+      - name: Sync function triggers (force Flex to re-index)
+        continue-on-error: true
+        env:
+          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
+          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+        run: |
+          echo "Syncing function triggers..."
+          SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+          az rest --method post \
+            --uri "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$AZURE_RESOURCE_GROUP/providers/Microsoft.Web/sites/$AZURE_FUNCTION_APP_NAME/syncfunctiontriggers?api-version=2023-12-01" \
+            && echo "Sync successful" || echo "Sync failed (may not be critical)"
+
+      - name: List registered functions
+        env:
+          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
+          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+        run: |
+          echo "Listing registered functions..."
+          az functionapp function list \
+            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            -o table || echo "WARNING: No functions found or command failed"
+
+      - name: Get function app details for debugging
+        env:
+          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
+          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+        run: |
+          echo "Function App State:"
+          az functionapp show \
+            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query "{state:state,kind:kind,runtime:siteConfig.linuxFxVersion}" -o json
+          
+          echo ""
+          # Names only: values can contain secrets (e.g. storage account keys, SAS URLs).
+          echo "Configured App Settings (names only):"
+          az functionapp config appsettings list \
+            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query "[].name" -o tsv | sort
+
+      - name: Optional probe SystemInfo endpoint
+        if: env.AZURE_FLEX_HOST != ''
+        env:
+          HOST: ${{ env.AZURE_FLEX_HOST }}
+        run: |
+          BASE_URL="https://${HOST}"
+          echo "Probing $BASE_URL/api/sysinfo ..."
+          
+          for i in $(seq 1 20); do
+            code=$(curl -sS -o out.json -w "%{http_code}" "$BASE_URL/api/sysinfo" || echo "000")
+            echo "Attempt $i: HTTP $code"
+            
+            if [ "$code" = "200" ]; then
+              echo "✓ Success! Function is responding."
+              echo "Response:"
+              cat out.json | jq '.' || cat out.json
+              exit 0
+            elif [ "$code" = "404" ]; then
+              echo "  404 - Function not found (still indexing?)"
+            elif [ "$code" = "500" ]; then
+              echo "  500 - Function error:"
+              cat out.json || true
+            else
+              echo "  $code - Unexpected response"
+            fi
+            
+            sleep 5
+          done
+          
+          echo "❌ Endpoint did not return 200 within timeout."
+          echo "Last response (if any):"
+          cat out.json 2>/dev/null || echo "No response captured"
+          exit 1
