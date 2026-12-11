@@ -24,11 +24,12 @@ jobs:
       - name: Validate required repository variables and secrets
         env:
           AZURE_DEVOPS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
+          AZURE_DEVOPS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
         run: |
           missing=0
           require() { if [ -z "$3" ]; then echo "::error::GitHub Actions $1 $2 is not set"; missing=1; fi; }
           require variable ALOHA_RESOURCE_GROUP "$ALOHA_RESOURCE_GROUP"
-          require variable ALOHA_EMAIL_FUNCTION_APP_NAME "$ALOHA_EMAIL_FUNCTION_APP_NAME"
+          require variable ALOHA_EMAIL_FUNCTION_APP_NAME "$ALOHA_FUNCTION_APP_NAME"
           require variable PYTHON_EXTRA_INDEX_URL "$PYTHON_EXTRA_INDEX_URL"
           require secret AZURE_DEVOPS_USERNAME "$AZURE_DEVOPS_USERNAME"
           require secret AZURE_DEVOPS_PAT "$AZURE_DEVOPS_PAT"
@@ -45,8 +46,8 @@ jobs:
       - name: Install dependencies into .python_packages
         working-directory: ${{ env.SOURCE_DIRECTORY }}
         env:
-          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
-          AZURE_ARTIFACTS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
+          AZURE_DEVOPS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
+          AZURE_DEVOPS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
         run: |
           set -e -o pipefail
           python -m venv venv
