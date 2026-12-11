@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
 
 env:
-  AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-  AZURE_FUNCTION_APP_NAME: ${{ vars.AZURE_EMAIL_FUNCTION_APP_NAME }}
-  AZURE_ARTIFACTS_FEED_URL: ${{ vars.AZURE_ARTIFACTS_FEED_URL }}
+  ALOHA_RESOURCE_GROUP: ${{ vars.ALOHA_RESOURCE_GROUP }}
+  ALOHA_FUNCTION_APP_NAME: ${{ vars.ALOHA_EMAIL_FUNCTION_APP_NAME }}
+  PYTHON_EXTRA_INDEX_URL: ${{ vars.PYTHON_EXTRA_INDEX_URL }}
   SOURCE_DIRECTORY: 'aloha-email-functions'
 
 jobs:
@@ -23,14 +23,15 @@ jobs:
     steps:
       - name: Validate required repository variables and secrets
         env:
-          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_ARTIFACTS_USERNAME }}
+          AZURE_DEVOPS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
         run: |
           missing=0
           require() { if [ -z "$3" ]; then echo "::error::GitHub Actions $1 $2 is not set"; missing=1; fi; }
-          require variable AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
-          require variable AZURE_EMAIL_FUNCTION_APP_NAME "$AZURE_FUNCTION_APP_NAME"
-          require variable AZURE_ARTIFACTS_FEED_URL "$AZURE_ARTIFACTS_FEED_URL"
-          require secret AZURE_ARTIFACTS_USERNAME "$AZURE_ARTIFACTS_USERNAME"
+          require variable ALOHA_RESOURCE_GROUP "$ALOHA_RESOURCE_GROUP"
+          require variable ALOHA_EMAIL_FUNCTION_APP_NAME "$ALOHA_EMAIL_FUNCTION_APP_NAME"
+          require variable PYTHON_EXTRA_INDEX_URL "$PYTHON_EXTRA_INDEX_URL"
+          require secret AZURE_DEVOPS_USERNAME "$AZURE_DEVOPS_USERNAME"
+          require secret AZURE_DEVOPS_PAT "$AZURE_DEVOPS_PAT"
           exit $missing
 
       - name: Checkout repository
@@ -44,17 +45,17 @@ jobs:
       - name: Install dependencies into .python_packages
         working-directory: ${{ env.SOURCE_DIRECTORY }}
         env:
-          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_ARTIFACTS_USERNAME }}
-          AZURE_ARTIFACTS_PAT: ${{ secrets.AZURE_ARTIFACTS_READ_PAT }}
+          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
+          AZURE_ARTIFACTS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
         run: |
           set -e -o pipefail
           python -m venv venv
           source venv/bin/activate
           pip install --upgrade pip
-          FEED_URL="${AZURE_ARTIFACTS_FEED_URL#https://}"
+          FEED_URL="${PYTHON_EXTRA_INDEX_URL#https://}"
           pip install -r requirements.txt \
             --target .python_packages/lib/site-packages \
-            --extra-index-url "https://${AZURE_ARTIFACTS_USERNAME}:${AZURE_ARTIFACTS_PAT}@${FEED_URL}"
+            --extra-index-url "https://${AZURE_DEVOPS_USERNAME}:${AZURE_DEVOPS_PAT}@${FEED_URL}"
           test -d .python_packages/lib/site-packages/pydantic || (echo "ERROR: pydantic not installed into .python_packages" && exit 1)
 
       - name: Validate package layout (host.json + function folders + __init__.py + function.json)
@@ -150,8 +151,8 @@ jobs:
 
       - name: Deploy pre-built ZIP to Flex Function App
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          AZURE_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Deploying release.zip to Function App..."
           az functionapp deployment source config-zip \
@@ -191,21 +192,21 @@ jobs:
 
       - name: Get function app details for debugging
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Function App State:"
           az functionapp show \
-            --name "$AZURE_FUNCTION_APP_NAME" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
             --query "{state:state,kind:kind,runtime:siteConfig.linuxFxVersion}" -o json
           
           echo ""
           # Names only: values can contain secrets (e.g. storage account keys, SAS URLs).
           echo "Configured App Settings (names only):"
           az functionapp config appsettings list \
-            --name "$AZURE_FUNCTION_APP_NAME" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
             --query "[].name" -o tsv | sort
 
       - name: Optional probe SystemInfo endpoint
