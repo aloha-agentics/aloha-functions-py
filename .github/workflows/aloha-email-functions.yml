@@ -118,7 +118,7 @@ jobs:
       - name: Azure Login
         uses: azure/login@v1
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          creds: ${{ secrets.AZURE_DEPLOYMENT_CREDENTIAL }}
 
       # Runs before the deploy because changing app settings restarts the Function App.
       - name: Configure app settings
