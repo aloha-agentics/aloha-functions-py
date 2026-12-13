@@ -171,8 +171,8 @@ jobs:
       - name: Sync function triggers (force Flex to re-index)
         continue-on-error: true
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Syncing function triggers..."
           SUBSCRIPTION_ID=$(az account show --query id -o tsv)
@@ -182,13 +182,13 @@ jobs:
 
       - name: List registered functions
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Listing registered functions..."
           az functionapp function list \
-            --name "$AZURE_FUNCTION_APP_NAME" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
             -o table || echo "WARNING: No functions found or command failed"
 
       - name: Get function app details for debugging
