@@ -1,0 +1,3 @@
+azure-functions
+aloha_email
+pydantic

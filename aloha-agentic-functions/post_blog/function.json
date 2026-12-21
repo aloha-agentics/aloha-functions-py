@@ -1,0 +1,12 @@
+{
+  "scriptFile": "__init__.py",
+  "bindings": [
+    {
+      "type": "queueTrigger",
+      "direction": "in",
+      "name": "msg",
+      "queueName": "%ALOHA_POST_BLOG_QUEUE%",
+      "connection": "AzureWebJobsStorage"
+    }
+  ]
+}

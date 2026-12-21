@@ -1,0 +1,4 @@
+-r requirements.txt
+azure-core
+azure-storage-queue
+pytest

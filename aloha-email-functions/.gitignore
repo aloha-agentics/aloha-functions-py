@@ -1,0 +1,4 @@
+# Default ignored files
+.idea
+.azurite
+.DS_Store

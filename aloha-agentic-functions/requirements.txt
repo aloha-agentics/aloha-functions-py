@@ -1,0 +1,7 @@
+azure-functions
+azure-storage-queue
+aloha_api
+aloha_email
+aloha_blog
+pydantic
+azure-core

@@ -1,0 +1,13 @@
+{
+  "scriptFile": "__init__.py",
+  "bindings": [
+    {
+      "type": "timerTrigger",
+      "direction": "in",
+      "name": "timer_request",
+      "schedule": "%ALOHA_POST_SOCIAL_SCHEDULE%",
+      "runOnStartup": false,
+      "useMonitor": false
+    }
+  ]
+}

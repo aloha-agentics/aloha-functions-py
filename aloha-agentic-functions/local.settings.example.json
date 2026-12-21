@@ -1,0 +1,16 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsFeatureFlags": "EnableWorkerIndexing",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "ALOHA_INTERNAL_API_KEY": "<your-aloha-internal-api-key>",
+    "ALOHA_POST_BLOG_SCHEDULE": "0 16 * * *",
+    "ALOHA_POST_SOCIAL_SCHEDULE": "0 14 * * *",
+    "ALOHA_POST_BLOG_QUEUE": "aloha-post-blog-queue",
+    "ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE": "aloha-post-social-with-generated-image-queue",
+    "ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE": "aloha-post-social-with-gallery-image-queue",
+    "ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE": "aloha-generate-and-send-email-queue",
+    "ALOHA_SEND_EMAIL_QUEUE": "aloha-send-email-queue"
+  }
+}
