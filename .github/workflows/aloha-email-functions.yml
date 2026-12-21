@@ -49,14 +49,31 @@ jobs:
           AZURE_DEVOPS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
           AZURE_DEVOPS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
         run: |
-          set -e -o pipefail
+          set -euo pipefail
           python -m venv venv
           source venv/bin/activate
           pip install --upgrade pip
           FEED_URL="${PYTHON_EXTRA_INDEX_URL#https://}"
-          pip install -r requirements.txt \
+          PRIVATE_PACKAGES="$RUNNER_TEMP/private-packages"
+          # Download the private aloha_* packages from the Azure Artifacts feed only. With
+          # --extra-index-url, pip picks the highest version across all indexes, so a
+          # same-named package on public PyPI could replace them (dependency confusion).
+          mapfile -t private_requirements < <(sed 's/#.*//; s/[[:space:]]//g' requirements.txt | grep -iE '^aloha[-_.]' || true)
+          if [ "${#private_requirements[@]}" -gt 0 ]; then
+            pip download "${private_requirements[@]}" \
+              --no-deps \
+              --dest "$PRIVATE_PACKAGES" \
+              --index-url "https://${AZURE_DEVOPS_USERNAME}:${AZURE_DEVOPS_PAT}@${FEED_URL}"
+          fi
+          # Passing the downloaded package files pins those names to them; everything else comes from PyPI.
+          shopt -s nullglob
+          pip install -r requirements.txt "$PRIVATE_PACKAGES"/* \
             --target .python_packages/lib/site-packages \
-            --extra-index-url "https://${AZURE_DEVOPS_USERNAME}:${AZURE_DEVOPS_PAT}@${FEED_URL}"
+            --index-url https://pypi.org/simple
+          # pip writes direct_url.json only for packages installed from a file, not from an index.
+          for dist_info in .python_packages/lib/site-packages/aloha*.dist-info; do
+            test -f "$dist_info/direct_url.json" || { echo "::error::$(basename "$dist_info") was not installed from the private feed"; exit 1; }
+          done
           test -d .python_packages/lib/site-packages/pydantic || (echo "ERROR: pydantic not installed into .python_packages" && exit 1)
 
       - name: Validate package layout (host.json + function folders + __init__.py + function.json)

@@ -60,7 +60,7 @@ Before deploying, each workflow writes its Function App's `ALOHA_*` app settings
 | `ALOHA_RESOURCE_GROUP` | Resource group containing both Function Apps |
 | `ALOHA_AGENTIC_FUNCTION_APP_NAME` | Name of the agentic Function App |
 | `ALOHA_EMAIL_FUNCTION_APP_NAME` | Name of the email Function App |
-| `PYTHON_EXTRA_INDEX_URL` | Azure Artifacts PyPI feed, without scheme, e.g. `pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/pypi/simple/` |
+| `PYTHON_EXTRA_INDEX_URL` | Azure Artifacts PyPI feed, without scheme, e.g. `pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/pypi/simple/`. The workflows download only the `aloha_*` packages from it; everything else comes from PyPI |
 | `ALOHA_POST_BLOG_SCHEDULE`, `ALOHA_POST_SOCIAL_SCHEDULE`, `ALOHA_POST_BLOG_QUEUE`, `ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE`, `ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE`, `ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE` | Agentic Function App settings (see above) |
 | `ALOHA_SEND_EMAIL_FROM_EMAIL_TEMPLATE_QUEUE` | Email Function App setting (see above) |
 | `ALOHA_SEND_EMAIL_QUEUE` | Set on **both** Function Apps, so one variable keeps them in sync |
@@ -225,10 +225,15 @@ Do this once in each Function App directory (`aloha-email-functions/` or `aloha-
    ```
    In PyCharm, set this `.venv` as the project interpreter (**Settings → Project → Python Interpreter**)
    so the PyCharm terminal activates it automatically.
-2. Install dependencies (requires access to the private feed):
+2. Install dependencies (requires access to the private feed). First install the private `aloha_*` packages listed in
+   `requirements.txt` from the feed only (run the line for this Function App), then install everything else from PyPI:
    ```sh
-   pip install -r requirements.txt --extra-index-url "https://<user>:<PAT>@<PYTHON_EXTRA_INDEX_URL>"
+   pip install --no-deps --index-url "https://<user>:<PAT>@<PYTHON_EXTRA_INDEX_URL>" aloha_api aloha_email aloha_blog  # aloha-agentic-functions
+   pip install --no-deps --index-url "https://<user>:<PAT>@<PYTHON_EXTRA_INDEX_URL>" aloha_email                        # aloha-email-functions
+   pip install -r requirements.txt
    ```
+   Don't add the feed with `--extra-index-url` or as an `extra-index-url` in `pip.conf`, or upgrade with `pip install -U`: pip can
+   take a same-named package from public PyPI instead of the private one (`aloha-api` on PyPI is an unrelated project).
 3. Copy the example settings and fill in real values, including any settings the private `aloha_*` packages need.
    `local.settings.json` is git-ignored; never commit it.
    ```sh

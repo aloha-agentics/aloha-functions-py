@@ -13,9 +13,9 @@ Azurite and Azure Functions Core Tools v4 as described in the
    .venv/bin/python -m pip install -r requirements-dev.txt
    ```
 
-   `requirements-dev.txt` includes the Function App's `requirements.txt` and pytest. If the private
-   `aloha_*` packages are not available from your configured Python package index, configure access to
-   the Azure Artifacts feed that provides them before installing.
+   `requirements-dev.txt` includes the Function App's `requirements.txt` and pytest. Install the private
+   `aloha_*` packages from the Azure Artifacts feed first, as described in the
+   [root README](../README.md#set-up-a-function-app); don't add the feed as an extra package index.
 
 2. If `local.settings.json` does not already exist, create it from the example:
 
