@@ -155,21 +155,21 @@ jobs:
           [ "$missing" -eq 0 ] || exit 1
           # --output none: the command echoes setting values, including secrets.
           az functionapp config appsettings set \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
             --settings "${settings[@]}" \
             --output none
           echo "Configured app settings: $APP_SETTINGS"
 
       - name: Deploy pre-built ZIP to Flex Function App
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Deploying release.zip to Function App..."
           az functionapp deployment source config-zip \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
             --src release.zip \
             --build-remote false \
             --timeout 600
