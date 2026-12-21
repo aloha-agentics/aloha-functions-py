@@ -56,9 +56,10 @@ SendGrid. The following setup is for macOS; run the project commands from the
    `requirements-dev.txt` includes the function's `requirements.txt`, pytest,
    and the Azure Storage Queue SDK used by the local tests. Azure Functions
    (`azure-functions`) remains in the deployment requirements because the
-   function code imports it. If `aloha_email` is not available from your
-   configured Python package index, configure access to the index that provides
-   it before installing.
+   function code imports it. Install the private `aloha_email` package from the
+   Azure Artifacts feed first, as described in the
+   [root README](../README.md#set-up-a-function-app); don't add the feed as an
+   extra package index.
 
 5. If `local.settings.json` does not already exist, create it from the example:
 
