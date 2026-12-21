@@ -10,9 +10,9 @@ on:
 
 env:
   # Deployment-specific values come from GitHub Actions repository variables (Settings > Secrets and variables > Actions > Variables).
-  AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-  AZURE_FUNCTION_APP_NAME: ${{ vars.AZURE_AGENTIC_FUNCTION_APP_NAME }}
-  AZURE_ARTIFACTS_FEED_URL: ${{ vars.AZURE_ARTIFACTS_FEED_URL }}
+  ALOHA_RESOURCE_GROUP: ${{ vars.ALOHA_RESOURCE_GROUP }}
+  ALOHA_FUNCTION_APP_NAME: ${{ vars.ALOHA_AGENTIC_FUNCTION_APP_NAME }}
+  PYTHON_EXTRA_INDEX_URL: ${{ vars.PYTHON_EXTRA_INDEX_URL }}
   SOURCE_DIRECTORY: 'aloha-agentic-functions'
 
 jobs:
@@ -24,14 +24,16 @@ jobs:
     steps:
       - name: Validate required repository variables and secrets
         env:
-          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_ARTIFACTS_USERNAME }}
+          AZURE_DEVOPS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
+          AZURE_DEVOPS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
         run: |
           missing=0
           require() { if [ -z "$3" ]; then echo "::error::GitHub Actions $1 $2 is not set"; missing=1; fi; }
-          require variable AZURE_RESOURCE_GROUP "$AZURE_RESOURCE_GROUP"
-          require variable AZURE_AGENTIC_FUNCTION_APP_NAME "$AZURE_FUNCTION_APP_NAME"
-          require variable AZURE_ARTIFACTS_FEED_URL "$AZURE_ARTIFACTS_FEED_URL"
-          require secret AZURE_ARTIFACTS_USERNAME "$AZURE_ARTIFACTS_USERNAME"
+          require variable ALOHA_RESOURCE_GROUP "$ALOHA_RESOURCE_GROUP"
+          require variable ALOHA_AGENTIC_FUNCTION_APP_NAME "$ALOHA_FUNCTION_APP_NAME"
+          require variable PYTHON_EXTRA_INDEX_URL "$PYTHON_EXTRA_INDEX_URL"
+          require secret AZURE_DEVOPS_USERNAME "$AZURE_DEVOPS_USERNAME"
+          require secret AZURE_DEVOPS_PAT "$AZURE_DEVOPS_PAT"
           exit $missing
 
       - name: Checkout repository
@@ -45,17 +47,17 @@ jobs:
       - name: Install dependencies into .python_packages
         working-directory: ${{ env.SOURCE_DIRECTORY }}
         env:
-          AZURE_ARTIFACTS_USERNAME: ${{ secrets.AZURE_ARTIFACTS_USERNAME }}
-          AZURE_ARTIFACTS_PAT: ${{ secrets.AZURE_ARTIFACTS_READ_PAT }}
+          AZURE_DEVOPS_USERNAME: ${{ secrets.AZURE_DEVOPS_USERNAME }}
+          AZURE_DEVOPS_PAT: ${{ secrets.AZURE_DEVOPS_PAT }}
         run: |
           set -e -o pipefail
           python -m venv venv
           source venv/bin/activate
           pip install --upgrade pip
-          FEED_URL="${AZURE_ARTIFACTS_FEED_URL#https://}"
+          FEED_URL="${PYTHON_EXTRA_INDEX_URL#https://}"
           pip install -r requirements.txt \
             --target .python_packages/lib/site-packages \
-            --extra-index-url "https://${AZURE_ARTIFACTS_USERNAME}:${AZURE_ARTIFACTS_PAT}@${FEED_URL}"
+            --extra-index-url "https://${AZURE_DEVOPS_USERNAME}:${AZURE_DEVOPS_PAT}@${FEED_URL}"
           test -d .python_packages/lib/site-packages/pydantic || (echo "ERROR: pydantic not installed into .python_packages" && exit 1)
 
       - name: Validate package layout (host.json + function folders + __init__.py + function.json)
@@ -117,7 +119,7 @@ jobs:
       - name: Azure Login
         uses: azure/login@v1
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          creds: ${{ secrets.AZURE_DEPLOYMENT_CREDENTIAL }}
 
       # Runs before the deploy because changing app settings restarts the Function App.
       - name: Configure app settings
@@ -155,21 +157,21 @@ jobs:
           [ "$missing" -eq 0 ] || exit 1
           # --output none: the command echoes setting values, including secrets.
           az functionapp config appsettings set \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
             --settings "${settings[@]}" \
             --output none
           echo "Configured app settings: $APP_SETTINGS"
 
       - name: Deploy pre-built ZIP to Flex Function App
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Deploying release.zip to Function App..."
           az functionapp deployment source config-zip \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
-            --name "$AZURE_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
             --src release.zip \
             --build-remote false \
             --timeout 600
@@ -182,43 +184,43 @@ jobs:
       - name: Sync function triggers (force Flex to re-index)
         continue-on-error: true
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Syncing function triggers..."
           SUBSCRIPTION_ID=$(az account show --query id -o tsv)
           az rest --method post \
-            --uri "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$AZURE_RESOURCE_GROUP/providers/Microsoft.Web/sites/$AZURE_FUNCTION_APP_NAME/syncfunctiontriggers?api-version=2023-12-01" \
+            --uri "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$ALOHA_RESOURCE_GROUP/providers/Microsoft.Web/sites/$ALOHA_FUNCTION_APP_NAME/syncfunctiontriggers?api-version=2023-12-01" \
             && echo "Sync successful" || echo "Sync failed (may not be critical)"
 
       - name: List registered functions
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Listing registered functions..."
           az functionapp function list \
-            --name "$AZURE_FUNCTION_APP_NAME" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
             -o table || echo "WARNING: No functions found or command failed"
 
       - name: Get function app details for debugging
         env:
-          AZURE_RESOURCE_GROUP: ${{ env.AZURE_RESOURCE_GROUP }}
-          AZURE_FUNCTION_APP_NAME: ${{ env.AZURE_FUNCTION_APP_NAME }}
+          ALOHA_RESOURCE_GROUP: ${{ env.ALOHA_RESOURCE_GROUP }}
+          ALOHA_FUNCTION_APP_NAME: ${{ env.ALOHA_FUNCTION_APP_NAME }}
         run: |
           echo "Function App State:"
           az functionapp show \
-            --name "$AZURE_FUNCTION_APP_NAME" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
             --query "{state:state,kind:kind,runtime:siteConfig.linuxFxVersion}" -o json
           
           echo ""
           # Names only: values can contain secrets (e.g. storage account keys, SAS URLs).
           echo "Configured App Settings (names only):"
           az functionapp config appsettings list \
-            --name "$AZURE_FUNCTION_APP_NAME" \
-            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$ALOHA_FUNCTION_APP_NAME" \
+            --resource-group "$ALOHA_RESOURCE_GROUP" \
             --query "[].name" -o tsv | sort
 
       - name: Optional probe SystemInfo endpoint

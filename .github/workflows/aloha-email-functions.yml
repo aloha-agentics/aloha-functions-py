@@ -177,7 +177,7 @@ jobs:
           echo "Syncing function triggers..."
           SUBSCRIPTION_ID=$(az account show --query id -o tsv)
           az rest --method post \
-            --uri "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$AZURE_RESOURCE_GROUP/providers/Microsoft.Web/sites/$AZURE_FUNCTION_APP_NAME/syncfunctiontriggers?api-version=2023-12-01" \
+            --uri "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$ALOHA_RESOURCE_GROUP/providers/Microsoft.Web/sites/$ALOHA_FUNCTION_APP_NAME/syncfunctiontriggers?api-version=2023-12-01" \
             && echo "Sync successful" || echo "Sync failed (may not be critical)"
 
       - name: List registered functions

@@ -57,10 +57,10 @@ Before deploying, each workflow writes its Function App's `ALOHA_*` app settings
 
 | Variable | Description |
 |---|---|
-| `AZURE_RESOURCE_GROUP` | Resource group containing both Function Apps |
-| `AZURE_AGENTIC_FUNCTION_APP_NAME` | Name of the agentic Function App |
-| `AZURE_EMAIL_FUNCTION_APP_NAME` | Name of the email Function App |
-| `AZURE_ARTIFACTS_FEED_URL` | Azure Artifacts PyPI feed, without scheme, e.g. `pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/pypi/simple/` |
+| `ALOHA_RESOURCE_GROUP` | Resource group containing both Function Apps |
+| `ALOHA_AGENTIC_FUNCTION_APP_NAME` | Name of the agentic Function App |
+| `ALOHA_EMAIL_FUNCTION_APP_NAME` | Name of the email Function App |
+| `PYTHON_EXTRA_INDEX_URL` | Azure Artifacts PyPI feed, without scheme, e.g. `pkgs.dev.azure.com/<org>/<project>/_packaging/<feed>/pypi/simple/` |
 | `ALOHA_POST_BLOG_SCHEDULE`, `ALOHA_POST_SOCIAL_SCHEDULE`, `ALOHA_POST_BLOG_QUEUE`, `ALOHA_POST_SOCIAL_GENERATED_IMAGE_QUEUE`, `ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE`, `ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE` | Agentic Function App settings (see above) |
 | `ALOHA_SEND_EMAIL_FROM_EMAIL_TEMPLATE_QUEUE` | Email Function App setting (see above) |
 | `ALOHA_SEND_EMAIL_QUEUE` | Set on **both** Function Apps, so one variable keeps them in sync |
@@ -69,12 +69,12 @@ Before deploying, each workflow writes its Function App's `ALOHA_*` app settings
 
 | Secret | Description |
 |---|---|
-| `AZURE_CREDENTIALS` | Service principal JSON for `azure/login` |
-| `AZURE_ARTIFACTS_USERNAME` | Username for the Azure Artifacts feed (any non-empty value works with a PAT) |
-| `AZURE_ARTIFACTS_READ_PAT` | Azure DevOps PAT with *Packaging (Read)* scope |
+| `AZURE_DEPLOYMENT_CREDENTIAL` | Service principal JSON for `azure/login` |
+| `AZURE_DEVOPS_USERNAME` | Username for the Azure Artifacts feed (any non-empty value works with a PAT) |
+| `AZURE_DEVOPS_PAT` | Azure DevOps PAT with *Packaging (Read)* scope |
 | `ALOHA_INTERNAL_API_KEY` | Agentic Function App setting (see above) |
 
-The `AZURE_CREDENTIALS` service principal needs permission to update app settings on both Function Apps (for example, *Website Contributor*).
+The `AZURE_DEPLOYMENT_CREDENTIAL` service principal needs permission to update app settings on both Function Apps (for example, *Website Contributor*).
 
 ## Local development and debugging
 
@@ -227,7 +227,7 @@ Do this once in each Function App directory (`aloha-email-functions/` or `aloha-
    so the PyCharm terminal activates it automatically.
 2. Install dependencies (requires access to the private feed):
    ```sh
-   pip install -r requirements.txt --extra-index-url "https://<user>:<PAT>@<AZURE_ARTIFACTS_FEED_URL>"
+   pip install -r requirements.txt --extra-index-url "https://<user>:<PAT>@<PYTHON_EXTRA_INDEX_URL>"
    ```
 3. Copy the example settings and fill in real values, including any settings the private `aloha_*` packages need.
    `local.settings.json` is git-ignored; never commit it.
