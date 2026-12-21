@@ -126,7 +126,6 @@ jobs:
         env:
           # Referenced by function.json %NAME% expressions or the Python code.
           APP_SETTINGS: >-
-            ALOHA_INTERNAL_API_KEY
             ALOHA_POST_BLOG_QUEUE
             ALOHA_POST_BLOG_SCHEDULE
             ALOHA_POST_SOCIAL_SCHEDULE
@@ -134,7 +133,6 @@ jobs:
             ALOHA_POST_SOCIAL_GALLERY_IMAGE_QUEUE
             ALOHA_GENERATE_AND_SEND_EMAIL_QUEUE
             ALOHA_SEND_EMAIL_QUEUE
-          ALOHA_INTERNAL_API_KEY: ${{ secrets.ALOHA_INTERNAL_API_KEY }}
           ALOHA_POST_BLOG_QUEUE: ${{ vars.ALOHA_POST_BLOG_QUEUE }}
           ALOHA_POST_BLOG_SCHEDULE: ${{ vars.ALOHA_POST_BLOG_SCHEDULE }}
           ALOHA_POST_SOCIAL_SCHEDULE: ${{ vars.ALOHA_POST_SOCIAL_SCHEDULE }}
