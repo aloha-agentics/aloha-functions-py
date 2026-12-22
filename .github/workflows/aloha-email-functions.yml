@@ -11,6 +11,7 @@ on:
       - main
     paths:
       - 'aloha-email-functions/**'
+      - '.github/workflows/aloha-email-functions.yml'
   workflow_dispatch:
 
 env:

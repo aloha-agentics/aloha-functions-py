@@ -11,6 +11,7 @@ on:
       - main
     paths:
       - 'aloha-agentic-functions/**'
+      - '.github/workflows/aloha-agentic-functions.yml'
   workflow_dispatch:
 
 env:
