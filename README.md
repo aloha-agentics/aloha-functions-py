@@ -330,6 +330,9 @@ directory with its `.venv` set up:
 .venv/bin/python -m pytest tests/unit/*.py
 ```
 
+Each Function App's workflow runs its unit tests on pull requests and before deploying. It never runs the integration
+tests, and pull requests don't deploy.
+
 Integration tests are skipped unless their `ALOHA_TEST_*` variables are set, and some make real posts or send real
 email. See [`aloha-agentic-functions/README.md`](aloha-agentic-functions/README.md) and
 [`aloha-email-functions/README.md`](aloha-email-functions/README.md) for setup, the variables each test needs and
