@@ -6,6 +6,12 @@ on:
       - main
     paths:
       - 'aloha-agentic-functions/**'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'aloha-agentic-functions/**'
+      - '.github/workflows/aloha-agentic-functions.yml'
   workflow_dispatch:
 
 env:
@@ -77,6 +83,23 @@ jobs:
           done
           test -d .python_packages/lib/site-packages/pydantic || (echo "ERROR: pydantic not installed into .python_packages" && exit 1)
 
+      - name: Run unit tests
+        working-directory: ${{ env.SOURCE_DIRECTORY }}
+        env:
+          # Keep __pycache__ out of the deployment ZIP.
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          source venv/bin/activate
+          # requirements.txt, including the private aloha_* packages, is already installed in .python_packages,
+          # so install only the test requirements, from public PyPI.
+          mapfile -t test_requirements < <(sed 's/#.*//; s/[[:space:]]//g' requirements-dev.txt | grep -vE '^(-r|$)' || true)
+          pip install "${test_requirements[@]}" --index-url https://pypi.org/simple
+          # Add .python_packages after the standard library, as the Functions host does; on PYTHONPATH, the typing
+          # backport that aloha_api depends on would replace the standard library typing module.
+          echo "$PWD/.python_packages/lib/site-packages" > "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/python_packages.pth"
+          python -m pytest -p no:cacheprovider tests/unit/*.py
+
       - name: Validate package layout (host.json + function folders + __init__.py + function.json)
         working-directory: ${{ env.SOURCE_DIRECTORY }}
         run: |
@@ -116,6 +139,7 @@ jobs:
           unzip -p ../release.zip system_info/function.json || echo "ERROR: system_info/function.json not found in ZIP!"
 
       - name: Upload artifact for deployment job
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: python-app
@@ -124,6 +148,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: build
+    if: github.event_name != 'pull_request'
     permissions:
       contents: read
 
